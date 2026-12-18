@@ -7,7 +7,11 @@
         <div class="col-sm-8 col-md-5">
             <h1 class="h3 mb-3">Ingresar</h1>
 
-            {% if error %}
+            {# Mensaje genérico: no revela si el correo existe. El bloqueo por
+               intentos sí se avisa, para que la persona sepa que debe esperar. #}
+            {% if error and error.messageKey starts with 'Too many failed login attempts' %}
+                <div class="alert alert-warning">Demasiados intentos fallidos. Espera un minuto antes de volver a intentar.</div>
+            {% elseif error %}
                 <div class="alert alert-danger">Correo o contraseña incorrectos.</div>
             {% endif %}
 

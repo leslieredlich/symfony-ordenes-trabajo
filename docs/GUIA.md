@@ -194,6 +194,8 @@ La seguridad de Symfony tiene dos mitades. La primera es la **autenticación**: 
 - **firewall** `main` con `form_login`: el firewall intercepta el POST a `/login`, verifica la contraseña y crea la sesión. Por eso `SecurityController::login()` solo **muestra** el formulario y no procesa nada.
 - **access_control**: reglas por URL. Aquí `/login` es público y todo lo demás exige `ROLE_USER`. Es como poner el middleware `auth` a todas las rutas.
 - **role_hierarchy**: `ROLE_ADMIN` incluye `ROLE_MECHANIC`, que incluye `ROLE_USER`.
+- **login_throttling**: después de 5 intentos fallidos en un minuto (mismo correo, misma IP) el firewall rechaza el login aunque la contraseña sea correcta. Usa el componente `symfony/rate-limiter`, que guarda los contadores en el caché. Es el `throttle` de Laravel, pero sin escribir middleware.
+- **logout** con `enable_csrf: true`: la ruta `/logout` solo acepta POST y el firewall exige el token antes de cerrar la sesión. Por eso el botón "Salir" es un formulario y no un link: un link (GET) lo podría disparar cualquier página ajena con un `<img src="/logout">`.
 
 ---
 
@@ -258,14 +260,15 @@ Hay tres niveles, del más rápido al más completo:
 |---|---|---|---|
 | Unitario | `Unit/Security/WorkOrderVoterTest.php` | `TestCase` | Nada: instancia el Voter a mano |
 | Integración | `Integration/WorkOrderValidationTest.php` | `KernelTestCase` | El contenedor, para usar el validador real |
-| Funcional | `Functional/WorkOrderControllerTest.php` | `WebTestCase` | La app entera + un navegador simulado |
+| Funcional | `Functional/WorkOrderControllerTest.php` y `Functional/SecurityTest.php` | `WebTestCase` | La app entera + un navegador simulado |
 
 Cosas para mirar:
 
 - **Data providers** (`#[DataProvider('permissionMatrix')]`): una sola prueba recorre toda la matriz de permisos. Si alguien rompe una regla, el nombre del caso que falla dice cuál (`'otro mecánico no edita'`).
-- **`$client->loginUser($user)`**: entra sin pasar por el formulario (como `actingAs()` en Laravel). Un test aparte sí usa el formulario de login de verdad.
+- **`$client->loginUser($user)`**: entra sin pasar por el formulario (como `actingAs()` en Laravel). `SecurityTest` sí usa el formulario de login de verdad.
 - **`submitForm('Crear OT', [...])`**: busca el botón por su texto, llena el formulario y lo envía con el token CSRF incluido.
 - **BD limpia en cada test**: los tests usan su propia base (`ordenes_trabajo_test`, por el `dbname_suffix` de `doctrine.yaml`). DAMADoctrineTestBundle abre una transacción antes de cada test y la revierte al terminar, así nada de lo que un test inserta llega al siguiente. Es el `RefreshDatabase` de Laravel. Por eso las tablas deben ser InnoDB: con MyISAM no hay rollback.
+- **El caché no se revierte con la transacción**: el límite de intentos guarda sus contadores en el caché (en disco), no en la BD. Por eso `SecurityTest::setUp()` vacía el pool `cache.rate_limiter`; si no, los intentos fallidos de un test bloquearían el login en el siguiente. Ojo: un caché en memoria (`cache.adapter.array`) no sirve aquí, porque el cliente de test limpia los servicios entre un request y otro y el contador volvería a cero.
 - **El esquema de test se crea con las migraciones**, no a mano: `php bin/console doctrine:migrations:migrate -n --env=test`. Si agregas una migración y olvidas este paso, los tests fallan con "columna desconocida".
 
 ```bash

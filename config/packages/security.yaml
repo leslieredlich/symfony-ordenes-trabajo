@@ -28,9 +28,17 @@ security:
                 check_path: app_login
                 enable_csrf: true
                 default_target_path: work_order_index
+            # Freno a quien prueba contraseñas: 5 intentos fallidos por minuto
+            # para el mismo correo desde la misma IP (y un tope global por IP).
+            login_throttling:
+                max_attempts: 5
+                interval: '1 minute'
             logout:
                 path: app_logout
                 target: app_login
+                # Sin token válido no se cierra la sesión: otra página no puede
+                # desloguear a nadie con un simple enlace o <img src="/logout">.
+                enable_csrf: true
 
     # Solo se aplica la PRIMERA regla que coincide, de arriba hacia abajo.
     access_control:

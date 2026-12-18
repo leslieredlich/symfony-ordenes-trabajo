@@ -17,7 +17,11 @@
                             {{ app.user.name }}
                             <span class="badge text-bg-secondary">{{ is_granted('ROLE_ADMIN') ? 'Jefe de taller' : 'Mecánico' }}</span>
                         </span>
-                        <a class="btn btn-outline-light btn-sm" href="{{ path('app_logout') }}">Salir</a>
+                        {# Logout por POST con token: el firewall lo valida antes de cerrar la sesión #}
+                        <form method="post" action="{{ path('app_logout') }}" class="m-0">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                            <button class="btn btn-outline-light btn-sm">Salir</button>
+                        </form>
                     </div>
                 {% endif %}
             </div>

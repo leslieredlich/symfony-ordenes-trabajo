@@ -13,7 +13,7 @@ Es un proyecto chico a propósito: muestra cómo se arma una funcionalidad compl
 - Un mecánico ve y edita **solo las OT asignadas a él**, no las reasigna y no elimina.
 - Una OT **terminada queda cerrada**: nadie la edita.
 - Validación: patente chilena (`AB1234` o `BCDF12`, se normaliza `ab-12 34` → `AB1234`), campos obligatorios, costo no negativo y una regla entre campos: **no se termina una OT sin costo de mano de obra**.
-- Login con formulario, CSRF en todos los formularios y UI responsive con Bootstrap 5.
+- Login con formulario y límite de intentos (5 fallidos por minuto), logout por POST con token, CSRF en todos los formularios y UI responsive con Bootstrap 5.
 
 ## Cómo está hecho
 
@@ -23,10 +23,11 @@ Es un proyecto chico a propósito: muestra cómo se arma una funcionalidad compl
 | Validación | [`src/Entity/WorkOrder.php`](src/Entity/WorkOrder.php) | `NotBlank`, `Length`, `Regex`, `PositiveOrZero` y `Callback` para la regla entre campos |
 | Permisos | [`src/Security/Voter/WorkOrderVoter.php`](src/Security/Voter/WorkOrderVoter.php) | Voter con VIEW / EDIT / DELETE, jerarquía de roles y motivo del rechazo |
 | Formulario | [`src/Form/WorkOrderType.php`](src/Form/WorkOrderType.php) | `EnumType`, `EntityType` con query builder y una opción propia (`allow_assignment`) |
+| Seguridad | [`config/packages/security.yaml`](config/packages/security.yaml) | `form_login`, `login_throttling`, logout con CSRF, jerarquía de roles y `access_control` |
 | Controlador | [`src/Controller/WorkOrderController.php`](src/Controller/WorkOrderController.php) | Rutas y `#[IsGranted]` con atributos, conversión automática `{id}` → entidad, PRG con 303 |
 | Consultas | [`src/Repository/WorkOrderRepository.php`](src/Repository/WorkOrderRepository.php) | QueryBuilder con `JOIN` + `addSelect` para evitar N+1 |
 | Tests | [`tests/`](tests/) | Unitario (Voter), integración (validación) y funcional (HTTP + BD) |
-| CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Contra un MySQL 8.4 real: lint, validación del mapeo, migraciones desde cero y tests |
+| CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Contra un MySQL 8.4 real: `composer audit`, lint, validación del mapeo, migraciones desde cero y tests |
 
 ## Levantarlo en local
 
@@ -62,7 +63,7 @@ php bin/phpunit
 
 Cada test corre dentro de una transacción que se revierte al terminar ([DAMADoctrineTestBundle](https://github.com/dmaicher/doctrine-test-bundle)), así la base queda vacía y ningún test depende de otro. Si una migración nueva cambia el esquema, se vuelve a correr el `migrate --env=test`.
 
-37 tests: la matriz completa de permisos del Voter, las reglas de validación y los flujos HTTP (login, crear, validar con 422, listar por rol, 403, editar, eliminar con CSRF).
+41 tests: la matriz completa de permisos del Voter, las reglas de validación, los flujos HTTP (crear, validar con 422, listar por rol, 403, editar, eliminar con CSRF) y la autenticación (login, bloqueo tras 5 intentos fallidos, logout solo por POST con token).
 
 ## Guía
 

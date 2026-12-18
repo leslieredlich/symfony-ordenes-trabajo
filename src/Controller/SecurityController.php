@@ -33,7 +33,8 @@ final class SecurityController extends AbstractController
         ]);
     }
 
-    #[Route('/logout', name: 'app_logout', methods: ['GET'])]
+    // Solo POST: cerrar sesión cambia el estado, así que no va por GET.
+    #[Route('/logout', name: 'app_logout', methods: ['POST'])]
     public function logout(): never
     {
         // Nunca se ejecuta: el firewall intercepta esta ruta.

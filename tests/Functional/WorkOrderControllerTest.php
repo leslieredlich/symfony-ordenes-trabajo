@@ -43,28 +43,6 @@ final class WorkOrderControllerTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
-    public function testUserLogsInWithTheForm(): void
-    {
-        $this->client->request('GET', '/login');
-        $this->client->submitForm('Ingresar', [
-            '_username' => 'm1@test.cl',
-            '_password' => 'secreto123',
-        ]);
-
-        self::assertResponseRedirects('/ordenes');
-        $this->client->followRedirect();
-        self::assertSelectorTextContains('nav', 'Pedro');
-    }
-
-    public function testWrongPasswordShowsError(): void
-    {
-        $this->client->request('GET', '/login');
-        $this->client->submitForm('Ingresar', ['_username' => 'm1@test.cl', '_password' => 'otra']);
-        $this->client->followRedirect();
-
-        self::assertSelectorTextContains('.alert-danger', 'Correo o contraseña incorrectos');
-    }
-
     public function testBossCreatesAWorkOrder(): void
     {
         $this->client->loginUser($this->boss);

@@ -38,6 +38,10 @@ jobs:
       - name: Instalar dependencias
         run: composer install --no-interaction --no-progress --prefer-dist
 
+      # Falla si alguna dependencia tiene una vulnerabilidad publicada.
+      - name: Revisar vulnerabilidades en dependencias
+        run: composer audit
+
       - name: Revisar plantillas, contenedor y mapeo de Doctrine
         run: |
           php bin/console lint:twig templates
