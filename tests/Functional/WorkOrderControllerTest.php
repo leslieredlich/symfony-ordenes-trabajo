@@ -7,7 +7,6 @@ use App\Entity\WorkOrder;
 use App\Enum\WorkOrderStatus;
 use App\Repository\WorkOrderRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -16,8 +15,10 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * Test funcional: simula un navegador contra la app completa (rutas, firewall,
  * Voter, formularios, Twig y BD). Equivale a los Feature tests de Laravel.
  *
- * Cada test parte con la BD vacía: el esquema se recrea en setUp() sobre el
- * SQLite de test (var/data_test.db), así los tests no dependen entre sí.
+ * Cada test parte con la BD vacía: DAMADoctrineTestBundle abre una transacción
+ * antes de cada test y la revierte al terminar, así nada de lo que un test
+ * inserta llega al siguiente. El esquema de ordenes_trabajo_test se crea una
+ * sola vez con las migraciones (ver README).
  */
 final class WorkOrderControllerTest extends WebTestCase
 {
@@ -29,12 +30,6 @@ final class WorkOrderControllerTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = static::createClient();
-        $em = $this->em();
-
-        $schemaTool = new SchemaTool($em);
-        $metadata = $em->getMetadataFactory()->getAllMetadata();
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
 
         $this->boss = $this->createUser('jefe@test.cl', 'Jefa', ['ROLE_ADMIN']);
         $this->mechanic = $this->createUser('m1@test.cl', 'Pedro', ['ROLE_MECHANIC']);

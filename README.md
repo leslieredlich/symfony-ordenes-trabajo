@@ -26,14 +26,17 @@ Es un proyecto chico a propósito: muestra cómo se arma una funcionalidad compl
 | Controlador | [`src/Controller/WorkOrderController.php`](src/Controller/WorkOrderController.php) | Rutas y `#[IsGranted]` con atributos, conversión automática `{id}` → entidad, PRG con 303 |
 | Consultas | [`src/Repository/WorkOrderRepository.php`](src/Repository/WorkOrderRepository.php) | QueryBuilder con `JOIN` + `addSelect` para evitar N+1 |
 | Tests | [`tests/`](tests/) | Unitario (Voter), integración (validación) y funcional (HTTP + BD) |
-| CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Lint de Twig y contenedor, validación del mapeo, migraciones y tests |
+| CI | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Contra un MySQL 8.4 real: lint, validación del mapeo, migraciones desde cero y tests |
 
 ## Levantarlo en local
 
-Requisitos: PHP 8.2+ con `pdo_sqlite` y Composer. La base de datos es un archivo SQLite en `var/`, no hay que instalar nada más.
+Requisitos: PHP 8.2+ con `pdo_mysql`, Composer y MySQL 8.4 o superior (tablas InnoDB, utf8mb4).
+
+La conexión por defecto es `root` sin contraseña en `127.0.0.1:3306` (lo habitual en WAMP/XAMPP). Si la tuya es distinta, no edites `.env`: crea un `.env.local` (no se sube al repo) con tu `DATABASE_URL`.
 
 ```bash
 composer install
+php bin/console doctrine:database:create
 php bin/console doctrine:migrations:migrate -n
 php bin/console doctrine:fixtures:load -n
 php -S 127.0.0.1:8000 -t public
@@ -49,9 +52,15 @@ Abre <http://127.0.0.1:8000> e ingresa con:
 
 ## Tests
 
+Los tests usan su propia base, `ordenes_trabajo_test`. Se prepara una vez:
+
 ```bash
+php bin/console doctrine:database:create --env=test
+php bin/console doctrine:migrations:migrate -n --env=test
 php bin/phpunit
 ```
+
+Cada test corre dentro de una transacción que se revierte al terminar ([DAMADoctrineTestBundle](https://github.com/dmaicher/doctrine-test-bundle)), así la base queda vacía y ningún test depende de otro. Si una migración nueva cambia el esquema, se vuelve a correr el `migrate --env=test`.
 
 37 tests: la matriz completa de permisos del Voter, las reglas de validación y los flujos HTTP (login, crear, validar con 422, listar por rol, 403, editar, eliminar con CSRF).
 

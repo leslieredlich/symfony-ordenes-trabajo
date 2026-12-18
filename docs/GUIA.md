@@ -69,6 +69,8 @@ php bin/console doctrine:migrations:migrate
 
 Abre `migrations/Version...php` y verás el SQL que generó. Siempre conviene revisarlo antes de aplicarlo.
 
+Ojo: ese SQL es **de MySQL** (`AUTO_INCREMENT`, `JSON`, `ENGINE = InnoDB`). Doctrine genera la migración para el motor al que estás conectado, así que **las migraciones no son portables**. Este proyecto empezó en SQLite y, al pasarlo a MySQL, hubo que borrar la migración y generarla de nuevo. Las entidades no cambiaron ni una línea.
+
 **1.3. La relación es un objeto, no un id.**
 
 ```php
@@ -79,6 +81,20 @@ private ?User $assignedTo = null;
 `$order->getAssignedTo()` devuelve un `User`, no un `user_id`. Doctrine crea la columna `assigned_to_id` por ti.
 
 **1.4. El enum se guarda solo.** `#[ORM\Column(enumType: WorkOrderStatus::class)]` guarda `'done'` en la BD y te devuelve `WorkOrderStatus::Done`. Es como un cast a enum en Eloquent.
+
+**1.5. La conexión: `.env` y `config/packages/doctrine.yaml`.**
+
+```
+DATABASE_URL="mysql://root:@127.0.0.1:3306/ordenes_trabajo?serverVersion=8.4.0&charset=utf8mb4"
+```
+
+Es el equivalente a `DB_CONNECTION`, `DB_HOST`, etc. de Laravel, pero en una sola URL. Tres detalles:
+
+- `serverVersion` le dice a Doctrine qué SQL puede usar sin tener que preguntarle al servidor.
+- `.env` se sube al repo con valores de ejemplo. Tus datos reales van en `.env.local`, que está en `.gitignore`. Es como `.env.example` y `.env` en Laravel, pero al revés.
+- En `doctrine.yaml` se fija `engine: InnoDB`. Si el servidor crea tablas MyISAM por defecto (pasa en algunos cPanel), no hay transacciones ni claves foráneas, y reglas como `ON DELETE SET NULL` dejan de funcionar sin dar ningún error.
+
+Doctrine tiene dos capas: **DBAL** (la conexión y el SQL, lo que cambia según el motor) y **ORM** (entidades, `persist()`, repositorios). Tu código usa el ORM, por eso no se enteró del cambio de SQLite a MySQL.
 
 > **Pregunta de entrevista:** ¿qué diferencia hay entre Active Record y Data Mapper?
 > Active Record: el objeto sabe guardarse (`$model->save()`), es más simple y queda acoplado a la BD. Data Mapper: la entidad es PHP puro y un mapper (el EntityManager) la persiste. Las entidades se testean sin BD y el dominio no depende del ORM.
@@ -249,7 +265,8 @@ Cosas para mirar:
 - **Data providers** (`#[DataProvider('permissionMatrix')]`): una sola prueba recorre toda la matriz de permisos. Si alguien rompe una regla, el nombre del caso que falla dice cuál (`'otro mecánico no edita'`).
 - **`$client->loginUser($user)`**: entra sin pasar por el formulario (como `actingAs()` en Laravel). Un test aparte sí usa el formulario de login de verdad.
 - **`submitForm('Crear OT', [...])`**: busca el botón por su texto, llena el formulario y lo envía con el token CSRF incluido.
-- **BD limpia en cada test**: `setUp()` borra y recrea el esquema en `var/data_test.db`. Así ningún test depende de otro.
+- **BD limpia en cada test**: los tests usan su propia base (`ordenes_trabajo_test`, por el `dbname_suffix` de `doctrine.yaml`). DAMADoctrineTestBundle abre una transacción antes de cada test y la revierte al terminar, así nada de lo que un test inserta llega al siguiente. Es el `RefreshDatabase` de Laravel. Por eso las tablas deben ser InnoDB: con MyISAM no hay rollback.
+- **El esquema de test se crea con las migraciones**, no a mano: `php bin/console doctrine:migrations:migrate -n --env=test`. Si agregas una migración y olvidas este paso, los tests fallan con "columna desconocida".
 
 ```bash
 php bin/phpunit                          # todo
@@ -284,7 +301,7 @@ Si puedes contar este recorrido en una entrevista, sabes cómo funciona Symfony.
 Hazlos en orden. Cada uno practica una pieza. Después de cada uno, corre `php bin/phpunit` y agrega un test que lo cubra.
 
 **Nivel 1: entidad y migración**
-1. Agrega a `WorkOrder` un campo `kilometraje` (`?int`, opcional, `PositiveOrZero`). Usa `php bin/console make:entity WorkOrder` para ver qué genera el maker, luego `make:migration` y `doctrine:migrations:migrate`. Agrégalo al formulario y a `show`.
+1. Agrega a `WorkOrder` un campo `kilometraje` (`?int`, opcional, `PositiveOrZero`). Usa `php bin/console make:entity WorkOrder` para ver qué genera el maker, luego `make:migration` y `doctrine:migrations:migrate` (y otra vez con `--env=test` para la base de los tests). Agrégalo al formulario y a `show`.
 
 **Nivel 2: validación**
 2. Una OT "En proceso" debe tener un mecánico asignado. Agrégalo al `Callback` existente, con el error en `assignedTo`. Test en `WorkOrderValidationTest`.

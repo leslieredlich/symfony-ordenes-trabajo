@@ -9,13 +9,30 @@ jobs:
   tests:
     runs-on: ubuntu-latest
 
+    # Un MySQL de verdad, el mismo motor que en local y en producción.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/ordenes_trabajo?serverVersion=8.4.0&charset=utf8mb4
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: pdo_sqlite, intl, mbstring
+          extensions: pdo_mysql, intl, mbstring
           coverage: none
 
       - name: Instalar dependencias
@@ -27,8 +44,16 @@ jobs:
           php bin/console lint:container
           php bin/console doctrine:schema:validate --skip-sync
 
-      - name: Las migraciones se aplican desde cero
-        run: php bin/console doctrine:migrations:migrate --no-interaction
+      - name: Las migraciones se aplican desde cero y dejan el esquema en sync
+        run: |
+          php bin/console doctrine:database:create
+          php bin/console doctrine:migrations:migrate --no-interaction
+          php bin/console doctrine:schema:validate
+
+      - name: Preparar la base de test
+        run: |
+          php bin/console doctrine:database:create --env=test
+          php bin/console doctrine:migrations:migrate --no-interaction --env=test
 
       - name: Tests
         run: php bin/phpunit

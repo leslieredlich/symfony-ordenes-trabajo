@@ -2,9 +2,14 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
 
-        # IMPORTANT: You MUST configure your server version,
-        # either here or in the DATABASE_URL env var (see .env file)
-        #server_version: '16'
+        # La versión del servidor va en DATABASE_URL (?serverVersion=8.4.0).
+
+        # Se fija el motor en vez de heredar el del servidor: con MyISAM no hay
+        # transacciones ni claves foráneas, y el ON DELETE SET NULL no funcionaría.
+        default_table_options:
+            engine: InnoDB
+            charset: utf8mb4
+            collation: utf8mb4_unicode_ci
 
         profiling_collect_backtrace: '%kernel.debug%'
         use_savepoints: true
@@ -26,6 +31,13 @@ doctrine:
                 alias: App
         controller_resolver:
             auto_mapping: false
+
+when@test:
+    doctrine:
+        dbal:
+            # Los tests usan su propia base: ordenes_trabajo_test.
+            # "TEST_TOKEN" lo define ParaTest al correr tests en paralelo.
+            dbname_suffix: '_test%env(default::TEST_TOKEN)%'
 
 when@prod:
     doctrine:
