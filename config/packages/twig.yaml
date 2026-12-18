@@ -1,0 +1,8 @@
+twig:
+    file_name_pattern: '*.twig'
+    # Todos los formularios se renderizan con clases de Bootstrap 5.
+    form_themes: ['bootstrap_5_layout.html.twig']
+
+when@test:
+    twig:
+        strict_variables: true

@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nueva OT{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-3">Nueva orden de trabajo</h1>
+    <div class="card">
+        <div class="card-body">
+            {{ include('work_order/_form.html.twig', {
+                button_label: 'Crear OT',
+                cancel_url: path('work_order_index'),
+            }) }}
+        </div>
+    </div>
+{% endblock %}

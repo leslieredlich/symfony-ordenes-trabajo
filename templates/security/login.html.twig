@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ingresar{% endblock %}
+
+{% block body %}
+    <div class="row justify-content-center">
+        <div class="col-sm-8 col-md-5">
+            <h1 class="h3 mb-3">Ingresar</h1>
+
+            {% if error %}
+                <div class="alert alert-danger">Correo o contraseña incorrectos.</div>
+            {% endif %}
+
+            {# Los nombres _username, _password y _csrf_token son los que espera form_login #}
+            <form method="post" action="{{ path('app_login') }}" class="card card-body">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Correo</label>
+                    <input type="email" value="{{ last_username }}" name="_username" id="username"
+                           class="form-control" autocomplete="email" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Contraseña</label>
+                    <input type="password" name="_password" id="password"
+                           class="form-control" autocomplete="current-password" required>
+                </div>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                <button class="btn btn-primary w-100">Ingresar</button>
+            </form>
+
+            <p class="small text-muted mt-3">
+                Demo: <code>jefe@taller.cl</code> / <code>jefe1234</code> ·
+                <code>mecanico1@taller.cl</code> / <code>mecanico1234</code>
+            </p>
+        </div>
+    </div>
+{% endblock %}

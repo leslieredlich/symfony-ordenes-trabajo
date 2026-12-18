@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Editar OT #{{ work_order.id }}{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-3">Editar OT #{{ work_order.id }}</h1>
+    <div class="card">
+        <div class="card-body">
+            {{ include('work_order/_form.html.twig', {
+                button_label: 'Guardar cambios',
+                cancel_url: path('work_order_show', {id: work_order.id}),
+            }) }}
+        </div>
+    </div>
+{% endblock %}

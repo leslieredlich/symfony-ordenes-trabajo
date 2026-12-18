@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}OT #{{ work_order.id }}{% endblock %}
+
+{% block body %}
+    <a class="small" href="{{ path('work_order_index') }}">← Volver al listado</a>
+
+    <div class="card mt-2">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h1 class="h4 mb-0">OT #{{ work_order.id }} · {{ work_order.vehiclePlate }}</h1>
+            <span class="badge {{ work_order.status.badgeClass }}">{{ work_order.status.label }}</span>
+        </div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Cliente</dt>
+                <dd class="col-sm-8">{{ work_order.customerName }}</dd>
+
+                <dt class="col-sm-4">Trabajo</dt>
+                <dd class="col-sm-8">{{ work_order.description|nl2br }}</dd>
+
+                <dt class="col-sm-4">Mano de obra</dt>
+                <dd class="col-sm-8">${{ work_order.laborCost|number_format(0, ',', '.') }}</dd>
+
+                <dt class="col-sm-4">Asignada a</dt>
+                <dd class="col-sm-8">{{ work_order.assignedTo ? work_order.assignedTo.name : 'Sin asignar' }}</dd>
+
+                <dt class="col-sm-4">Creada</dt>
+                <dd class="col-sm-8">{{ work_order.createdAt|date('d-m-Y H:i') }}</dd>
+            </dl>
+        </div>
+
+        {# Los botones se muestran según el MISMO Voter que protege las rutas #}
+        <div class="card-footer d-flex flex-wrap gap-2">
+            {% if is_granted('WORK_ORDER_EDIT', work_order) %}
+                <a class="btn btn-primary" href="{{ path('work_order_edit', {id: work_order.id}) }}">Editar</a>
+            {% elseif work_order.done %}
+                <span class="text-muted small align-self-center">OT terminada: ya no se puede editar.</span>
+            {% endif %}
+
+            {% if is_granted('WORK_ORDER_DELETE', work_order) %}
+                <form method="post" action="{{ path('work_order_delete', {id: work_order.id}) }}"
+                      onsubmit="return confirm('¿Eliminar la OT #{{ work_order.id }}?');" class="ms-auto">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete-work-order-' ~ work_order.id) }}">
+                    <button class="btn btn-outline-danger">Eliminar</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
